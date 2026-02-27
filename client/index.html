@@ -7,30 +7,157 @@
     <link rel="stylesheet" href="style.css">
     <!-- Google Fonts for modern typography -->
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
 </head>
 <body>
     <div class="app-container">
         <!-- Top Bar -->
         <header class="glass-panel header">
             <h1 class="logo">Neon<span class="highlight">Toe</span></h1>
-            <div class="stats" id="gameModeStats">
-                <span id="gameModeText">Select Mode</span>
+            <div class="header-right" style="display: flex; gap: 10px; align-items: center;">
+                <div class="stats" id="gameModeStats" style="cursor: pointer; transition: all 0.2s;">
+                    <span id="gameModeText">Profile / Login</span>
+                </div>
+                <button id="btnLeaderboardToggle" class="btn-icon" title="Leaderboard">🏆</button>
             </div>
         </header>
 
         <!-- Main Game Area -->
         <main class="main-content">
+            <!-- Login/Profile Screen -->
+            <div id="authScreen" class="glass-panel screen">
+                <h2 style="margin-bottom: 20px;">Player Profile</h2>
+                <div id="authForm" style="width:100%; display: flex; flex-direction: column; gap: 10px;">
+                    <input type="text" id="usernameInput" class="glass-input" placeholder="Username" maxlength="15">
+                    <input type="password" id="passwordInput" class="glass-input" placeholder="Password">
+                    <button id="btnLogin" class="btn-primary">Login / Register</button>
+                    <p id="authError" style="color: #ff3366; font-size: 0.9em; display: none;"></p>
+                </div>
+                <div id="profileDetails" style="display: none; width:100%;">
+                    <h3 id="profileName" class="highlight" style="font-size: 1.5rem; margin-bottom: 5px;"></h3>
+                    <div class="stats-row">
+                        <span>Elo: <b id="profileElo" style="color:var(--neon-x);">1000</b></span>
+                        <span>Wins: <b id="profileWins" style="color:var(--neon-o);">0</b></span>
+                    </div>
+                    <button id="btnLogout" class="btn-secondary" style="margin-top:20px; width:100%;">Logout</button>
+                </div>
+                <button id="btnBackToMenuFromAuth" class="btn-secondary" style="margin-top:10px; width:100%;">Back to Menu</button>
+            </div>
+            
+            <!-- Leaderboard Screen -->
+            <div id="leaderboardScreen" class="glass-panel screen" style="justify-content: flex-start; padding-top: 20px;">
+                <h2 style="margin-bottom: 10px;">Global Top 10</h2>
+                <div class="table-container" style="width: 100%; overflow-y: auto; max-height: 250px;">
+                    <table class="glass-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Player</th>
+                                <th>Elo</th>
+                                <th>W/L</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <button id="btnBackToMenuFromLeaderboard" class="btn-secondary" style="margin-top:20px; width:100%;">Back to
+                    Menu</button>
+            </div>
+
             <!-- Menu Screen -->
             <div id="menuScreen" class="glass-panel screen active">
                 <h2 style="margin-bottom: 20px;">Choose Game Mode</h2>
-                <button id="btnMultiplayer" class="btn-primary" style="margin-bottom: 15px; width: 100%;">Online Multiplayer</button>
-                <button id="btnBot" class="btn-primary" style="width: 100%;">Play vs Bot</button>
+                <button id="btnMultiplayer" class="btn-primary" style="margin-bottom: 15px; width: 100%;">Public Match</button>
+                <div style="display: flex; gap: 10px; width: 100%; margin-bottom: 15px;">
+                    <button id="btnCreateRoom" class="btn-secondary" style="flex: 1;">Create Room</button>
+                    <button id="btnJoinRoom" class="btn-secondary" style="flex: 1;">Join Room</button>
+                </div>
+                
+                <div class="divider"></div>
+                
+                <h3 style="margin-bottom: 10px; font-size: 1.1rem; color: var(--text-secondary);">Play vs Bot</h3>
+                <div class="diff-selector"
+                    style="display: flex; gap: 5px; width: 100%; margin-bottom: 15px; background: rgba(0,0,0,0.2); border-radius: 20px; padding: 5px;">
+                    <button class="btn-diff active" data-diff="easy" style="flex: 1;">Easy</button>
+                    <button class="btn-diff" data-diff="medium" style="flex: 1;">Med</button>
+                    <button class="btn-diff" data-diff="hard" style="flex: 1;">Hard</button>
+                </div>
+                <button id="btnBot" class="btn-primary" style="width: 100%;">Play Bot</button>
+                
+                <div class="divider"></div>
+                <h3 style="margin-top: 15px; margin-bottom: 10px; font-size: 1.2rem; color: var(--text-secondary);">💬 Chat Only Mode
+                </h3>
+                <div style="display: flex; gap: 10px;">
+                    <button id="btnCreateChatRoom" style="flex: 1;" class="btn-secondary">Create Room</button>
+                    <button id="btnJoinChatRoom" style="flex: 1;" class="btn-secondary">Join Room</button>
+                </div>
+                </div>
+                <div id="roomInputScreen" class="glass-panel screen">
+                    <h2 style="margin-bottom: 20px;">Join Private Room</h2>
+                    <input type="text" id="roomCodeInput" class="glass-input" placeholder="Enter 5-Letter Code" maxlength="5"
+                        style="text-transform: uppercase; text-align: center; letter-spacing: 5px; font-size: 1.5rem; margin-bottom: 15px;">
+                    <div style="display: flex; gap: 10px; margin-top: 15px;">
+                        <button id="btnSubmitRoomCode" class="btn-primary" style="flex: 1;">Join</button>
+                        <button id="btnBackToMenuFromRoom" class="btn-secondary" style="flex: 1;">Cancel</button>
+                    </div>
+                    <p id="roomJoinError" style="color: #ff4757; margin-top: 10px; display: none;"></p>
+                </div>
+                
+                <!-- Chat Only Room Screen -->
+                <div id="chatOnlyScreen" class="glass-panel screen">
+                    <div class="header"
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h2 style="font-size: 1.2rem; margin: 0;">💬 Private Chat Room</h2>
+                        <button id="btnLeaveChatOnly" class="btn-secondary" style="padding: 5px 10px; font-size: 0.8rem;">Leave</button>
+                    </div>
+                
+                    <div id="chatOnlyCodeContainer"
+                        style="margin-bottom: 15px; text-align: center; color: var(--text-secondary); font-size: 0.9rem;">
+                        Code: <span id="chatOnlyRoomCode"
+                            style="color: var(--neon-x); font-weight: bold; font-size: 1.1rem; letter-spacing: 2px;">----</span>
+                        <button id="btnCopyChatOnlyLink" class="btn-secondary"
+                            style="margin-top: 10px; font-size: 0.8rem; width: 100%;">Copy Invite Link</button>
+                    </div>
+                
+                    <div class="interaction-container glass-panel"
+                        style="padding: 10px; margin-top: 0; background: rgba(0,0,0,0.1); width: 100%; height: 350px; display: flex; flex-direction: column;">
+                        <div id="chatOnlyHistory" class="chat-history" style="flex: 1; max-height: none; margin-bottom: 8px;">
+                            <div class="chat-system" id="chatOnlySystemText">Waiting for friend to join...</div>
+                        </div>
+                        <div class="chat-input-row" style="gap: 5px;">
+                            <input type="text" id="chatOnlyInput" class="glass-input chat-input" placeholder="Type a message..."
+                                maxlength="100" style="padding: 10px; font-size: 0.9rem;">
+                            <button id="btnSendChatOnly" class="btn-primary chat-send-btn"
+                                style="padding: 10px 15px; font-size: 0.9rem;">Send</button>
+                        </div>
+                        <div class="emoji-row" style="margin-top: 10px;">
+                            <button class="emoji-btn chat-only-emoji">😂</button>
+                            <button class="emoji-btn chat-only-emoji">😡</button>
+                            <button class="emoji-btn chat-only-emoji">😭</button>
+                            <button class="emoji-btn chat-only-emoji">🤡</button>
+                            <button class="emoji-btn chat-only-emoji">💀</button>
+                            <button class="emoji-btn chat-only-emoji">😎</button>
+                        </div>
+                    </div>
             </div>
+
             <!-- Waiting Screen -->
             <div id="waitingScreen" class="glass-panel screen">
                 <div class="spinner"></div>
-                <h2>Waiting for opponent...</h2>
-                <p>You will be matched automatically.</p>
+                <h2 style="margin-top: 15px;">Waiting for opponent...</h2>
+                <p id="waitingSubtext" style="color: var(--text-secondary);">You will be matched automatically.</p>
+                <div id="roomCodeDisplayContainer"
+                    style="display: none; margin-top: 15px; background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px; width: 100%;">
+                    <p style="font-size: 0.9em; margin-bottom: 5px; color: var(--text-secondary);">Room Code:</p>
+                    <h1 id="roomCodeDisplay" class="highlight" style="letter-spacing: 5px; font-size: 2.5rem; margin-bottom: 10px;">
+                    </h1>
+                    <button id="btnCopyRoomLink" class="btn-secondary" style="padding: 8px 15px; font-size: 0.9em; width: 100%;">Copy
+                        Invite Link</button>
+                </div>
+                <button id="btnCancelWait" class="btn-secondary" style="margin-top: 20px; width: 100%;">Cancel</button>
             </div>
 
             <!-- Game Screen -->
@@ -39,12 +166,16 @@
                     <div class="player-info" id="playerX">
                         <span class="role neon-x">X</span>
                         <span class="score" id="scoreX">0</span>
+                        <span class="player-name" id="nameX"
+                            style="font-size: 0.8rem; color: var(--text-secondary); max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">You</span>
                         <div class="emoji-popup" id="emojiX"></div>
                     </div>
                     <div class="turn-indicator" id="turnIndicator">Waiting...</div>
                     <div class="player-info" id="playerO">
                         <span class="role neon-o">O</span>
                         <span class="score" id="scoreO">0</span>
+                        <span class="player-name" id="nameO"
+                            style="font-size: 0.8rem; color: var(--text-secondary); max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Opponent</span>
                         <div class="emoji-popup" id="emojiO"></div>
                     </div>
                 </div>
@@ -65,30 +196,60 @@
                     <div class="win-line" id="winLine"></div>
                 </div>
                 
-                <!-- Emoji Picker Container -->
-                <div class="emoji-picker glass-panel">
-                    <button class="emoji-btn">😂</button>
-                    <button class="emoji-btn">😡</button>
-                    <button class="emoji-btn">😭</button>
-                    <button class="emoji-btn">🤡</button>
-                    <button class="emoji-btn">💀</button>
-                    <button class="emoji-btn">😎</button>
+                <!-- Interaction Container (Chat + Emoji) -->
+                <div class="interaction-container glass-panel">
+                    <div id="chatHistory" class="chat-history">
+                        <div class="chat-system">Match started! Say hi...</div>
+                    </div>
+                    <div class="chat-input-row">
+                        <input type="text" id="chatInput" class="glass-input chat-input" placeholder="Type a message..." maxlength="50">
+                        <button id="btnSendChat" class="btn-primary chat-send-btn">Send</button>
+                    </div>
+                    <div class="emoji-row">
+                        <button class="emoji-btn">😂</button>
+                        <button class="emoji-btn">😡</button>
+                        <button class="emoji-btn">😭</button>
+                        <button class="emoji-btn">🤡</button>
+                        <button class="emoji-btn">💀</button>
+                        <button class="emoji-btn">😎</button>
+                    </div>
                 </div>
             </div>
         </main>
 
         <!-- Game Over Modal -->
         <div id="gameOverModal" class="modal-overlay">
-            <div class="glass-panel modal">
+            <div class="glass-panel modal" style="display: flex; flex-direction: column; align-items: center;">
                 <h2 id="winnerText" class="winner-text">You Win!</h2>
-                <button id="restartBtn" class="btn-primary">Play Again</button>
-            </div>
+                <div class="share-container" style="margin-bottom: 20px; width: 100%;">
+                    <p style="font-size: 0.9em; color: var(--text-secondary); margin-bottom: 10px;">Share your victory:</p>
+                    <div style="display: flex; gap: 10px; justify-content: center;">
+                        <button id="btnShareX" class="btn-icon"
+                            style="background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); font-size: 1.2rem; width: 45px; height: 45px; border-radius: 50%;">𝕏</button>
+                        <button id="btnShareWA" class="btn-icon"
+                            style="background: rgba(37, 211, 102, 0.2); border: 1px solid #25D366; color: #25D366; font-size: 1.2rem; width: 45px; height: 45px; border-radius: 50%;">📱</button>
+                    </div>
+                </div>
+                <button id="restartBtn" class="btn-primary" style="width: 100%; margin-bottom: 10px;">Play Again</button>
+                <button id="btnBackToMenuFromGame" class="btn-secondary" style="width: 100%;">Main Menu</button>
+                </div>
+                </div>
+                </div>
+<!-- PWA Install Prompt Modal -->
+<div id="installModal" class="modal-overlay">
+    <div class="glass-panel modal" style="padding: 20px; max-width: 300px;">
+        <h3 style="margin-bottom: 10px;">Install App 📲</h3>
+        <p style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-secondary);">Install Neon Tic Tac Toe on
+            your home screen for quick access and full-screen play!</p>
+        <button id="btnInstallPwa" class="btn-primary" style="margin-bottom: 10px; width: 100%;">Install Now</button>
+        <button id="btnCloseInstall" class="btn-secondary" style="width: 100%;">Maybe Later</button>
         </div>
     </div>
 
     <!-- Socket.io -->
     <script src="/socket.io/socket.io.js"></script>
-    <!-- Client Logic -->
+    <!-- Audio & Client Logic -->
+    <script src="audio.js"></script>
     <script src="bot.js"></script>
     <script src="script.js"></script>
 </body>

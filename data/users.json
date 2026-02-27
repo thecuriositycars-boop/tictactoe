@@ -1,0 +1,15 @@
+{
+  "users": {
+    "1": {
+      "id": 1,
+      "username": "Ajay",
+      "password": "ajay",
+      "wins": 0,
+      "losses": 0,
+      "draws": 0,
+      "elo": 1000,
+      "createdAt": "2026-02-27T11:47:22.265Z"
+    }
+  },
+  "nextId": 2
+}

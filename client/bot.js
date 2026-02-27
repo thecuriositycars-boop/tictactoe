@@ -1,10 +1,23 @@
 class Bot {
-    constructor(role) {
+    constructor(role, difficulty = 'hard') {
         this.role = role;
         this.opponent = role === 'X' ? 'O' : 'X';
+        this.difficulty = difficulty; // 'easy', 'medium', 'hard'
     }
 
     getBestMove(board) {
+        if (this.difficulty === 'easy') {
+            return this.getRandomMove(board);
+        }
+
+        if (this.difficulty === 'medium') {
+            // 60% chance to play optimal, 40% random
+            if (Math.random() < 0.4) {
+                return this.getRandomMove(board);
+            }
+        }
+
+        // Hard mode (or optimal fallback for medium)
         let bestScore = -Infinity;
         let move = -1;
         
@@ -13,15 +26,6 @@ class Bot {
             // First move: pick a random corner or center
             const starts = [0, 2, 4, 6, 8];
             return starts[Math.floor(Math.random() * starts.length)];
-        }
-
-        // Add occasional sub-optimal move (10% chance) to make it beatable
-        if (Math.random() < 0.1) {
-            let emptyIndices = [];
-            for (let i = 0; i < 9; i++) {
-                 if (board[i] === null) emptyIndices.push(i);
-            }
-            return emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
         }
 
         for (let i = 0; i < 9; i++) {
@@ -36,6 +40,15 @@ class Bot {
             }
         }
         return move;
+    }
+
+    getRandomMove(board) {
+        let emptyIndices = [];
+        for (let i = 0; i < 9; i++) {
+            if (board[i] === null) emptyIndices.push(i);
+        }
+        if (emptyIndices.length === 0) return -1;
+        return emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
     }
 
     minimax(board, depth, isMaximizing) {
