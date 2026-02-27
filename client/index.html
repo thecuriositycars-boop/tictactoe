@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Tic Tac Toe Multiplayer</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts for modern typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Bar -->
+        <header class="glass-panel header">
+            <h1 class="logo">Neon<span class="highlight">Toe</span></h1>
+            <div class="stats">
+                <div class="pulse-dot"></div>
+                <span id="onlineCount">1 Online</span>
+            </div>
+        </header>
+
+        <!-- Main Game Area -->
+        <main class="main-content">
+            <!-- Waiting Screen -->
+            <div id="waitingScreen" class="glass-panel screen active">
+                <div class="spinner"></div>
+                <h2>Waiting for opponent...</h2>
+                <p>You will be matched automatically.</p>
+            </div>
+
+            <!-- Game Screen -->
+            <div id="gameScreen" class="screen">
+                <div class="game-info glass-panel">
+                    <div class="player-info" id="playerX">
+                        <span class="role neon-x">X</span>
+                        <span class="score" id="scoreX">0</span>
+                        <div class="emoji-popup" id="emojiX"></div>
+                    </div>
+                    <div class="turn-indicator" id="turnIndicator">Waiting...</div>
+                    <div class="player-info" id="playerO">
+                        <span class="role neon-o">O</span>
+                        <span class="score" id="scoreO">0</span>
+                        <div class="emoji-popup" id="emojiO"></div>
+                    </div>
+                </div>
+
+                <div class="board-container glass-panel">
+                    <div class="board" id="board">
+                        <div class="cell" data-index="0"></div>
+                        <div class="cell" data-index="1"></div>
+                        <div class="cell" data-index="2"></div>
+                        <div class="cell" data-index="3"></div>
+                        <div class="cell" data-index="4"></div>
+                        <div class="cell" data-index="5"></div>
+                        <div class="cell" data-index="6"></div>
+                        <div class="cell" data-index="7"></div>
+                        <div class="cell" data-index="8"></div>
+                    </div>
+                    <!-- Win line overlay -->
+                    <div class="win-line" id="winLine"></div>
+                </div>
+                
+                <!-- Emoji Picker Container -->
+                <div class="emoji-picker glass-panel">
+                    <button class="emoji-btn">😂</button>
+                    <button class="emoji-btn">😡</button>
+                    <button class="emoji-btn">😭</button>
+                    <button class="emoji-btn">🤡</button>
+                    <button class="emoji-btn">💀</button>
+                    <button class="emoji-btn">😎</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Game Over Modal -->
+        <div id="gameOverModal" class="modal-overlay">
+            <div class="glass-panel modal">
+                <h2 id="winnerText" class="winner-text">You Win!</h2>
+                <button id="restartBtn" class="btn-primary">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Socket.io -->
+    <script src="/socket.io/socket.io.js"></script>
+    <!-- Main Logic -->
+    <script src="script.js"></script>
+</body>
+</html>
