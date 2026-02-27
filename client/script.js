@@ -565,7 +565,6 @@ document.getElementById('btnBackToMenuFromGame').addEventListener('click', () =>
 // Emoji Chat
 emojiBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-        if (!gameActive) return;
         const emoji = btn.textContent;
         triggerHaptic(20);
         showEmojiPopup(emoji, myRole);
@@ -613,7 +612,6 @@ btnSendChat.addEventListener('click', () => {
     } else {
         // Bot auto-reply
         setTimeout(() => {
-            if (!gameActive) return;
             const replies = ['Beep boop.', 'I am calculating...', 'Nice try!', 'Good move human.'];
             appendChatMessage(`Bot (${botDifficulty})`, replies[Math.floor(Math.random() * replies.length)], false, chatHistory);
             playSound('emoji', false);
