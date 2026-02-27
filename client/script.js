@@ -1,4 +1,4 @@
-const socket = io();
+let socket = null; // Don't connect immediately
 
 // DOM Elements
 const onlineCountEl = document.getElementById('onlineCount');
@@ -15,8 +15,14 @@ const winLine = document.getElementById('winLine');
 const emojiBtns = document.querySelectorAll('.emoji-btn');
 const emojiPopupX = document.getElementById('emojiX');
 const emojiPopupO = document.getElementById('emojiO');
+const menuScreen = document.getElementById('menuScreen');
+const btnMultiplayer = document.getElementById('btnMultiplayer');
+const btnBot = document.getElementById('btnBot');
 
 // Game State
+let isBotMode = false;
+let botInstance = null;
+let localBoard = Array(9).fill(null);
 let myRole = null;
 let currentTurn = 'X';
 let gameActive = false;
@@ -52,52 +58,106 @@ function playSound(type) {
   }
 }
 
-// Socket Events
-socket.on('connect', () => {
-  socket.emit('joinGame');
-});
-
-socket.on('onlineCount', (count) => {
-  onlineCountEl.textContent = `${count} Online`;
-});
-
-socket.on('waiting', () => {
+// Mode Selection
+btnMultiplayer.addEventListener('click', () => {
+  isBotMode = false;
+  menuScreen.classList.remove('active');
   waitingScreen.classList.add('active');
-  gameScreen.classList.remove('active');
-  gameOverModal.classList.remove('active');
+  document.getElementById('gameModeStats').innerHTML = '<div class="pulse-dot"></div><span id="onlineCount">Connecting...</span>';
+  startMultiplayer();
 });
 
-socket.on('gameStart', (data) => {
-  myRole = data.role;
+btnBot.addEventListener('click', () => {
+  isBotMode = true;
+  menuScreen.classList.remove('active');
+  document.getElementById('gameModeStats').innerHTML = '<span>vs Bot 🤖</span>';
+  startBotGame();
+});
+
+function startBotGame() {
+  botInstance = new Bot('O');
+  myRole = 'X';
   currentTurn = 'X';
   gameActive = true;
-  
+  localBoard = Array(9).fill(null);
+
   // UI Updates
   waitingScreen.classList.remove('active');
   gameScreen.classList.add('active');
   gameOverModal.classList.remove('active');
   winLine.style.opacity = '0';
-  
+
   cells.forEach(cell => {
     cell.textContent = '';
     cell.className = 'cell';
   });
-  
-  updateTurnIndicator();
-});
 
-socket.on('moveUpdate', (data) => {
-  const cell = document.querySelector(`.cell[data-index="${data.index}"]`);
-  cell.textContent = data.role;
-  cell.classList.add(data.role.toLowerCase());
-  
-  playSound('move');
-  
-  currentTurn = data.nextTurn;
   updateTurnIndicator();
-});
+}
 
-socket.on('gameOver', (result) => {
+function startMultiplayer() {
+  socket = io();
+
+  socket.on('connect', () => {
+    socket.emit('joinGame');
+  });
+
+  socket.on('onlineCount', (count) => {
+      const onlineEl = document.getElementById('onlineCount');
+      if (onlineEl) onlineEl.textContent = `${count} PvP`;
+    });
+
+  socket.on('waiting', () => {
+    waitingScreen.classList.add('active');
+    gameScreen.classList.remove('active');
+    gameOverModal.classList.remove('active');
+  });
+
+  socket.on('gameStart', (data) => {
+    myRole = data.role;
+    currentTurn = 'X';
+    gameActive = true;
+
+      waitingScreen.classList.remove('active');
+      gameScreen.classList.add('active');
+      gameOverModal.classList.remove('active');
+      winLine.style.opacity = '0';
+
+      cells.forEach(cell => {
+        cell.textContent = '';
+        cell.className = 'cell';
+      });
+
+      updateTurnIndicator();
+    });
+
+  socket.on('moveUpdate', (data) => {
+    const cell = document.querySelector(`.cell[data-index="${data.index}"]`);
+    cell.textContent = data.role;
+    cell.classList.add(data.role.toLowerCase());
+
+    playSound('move');
+
+    currentTurn = data.nextTurn;
+    updateTurnIndicator();
+  });
+
+  socket.on('gameOver', (result) => {
+      handleGameOver(result);
+    });
+
+  socket.on('opponentDisconnected', () => {
+    alert('Opponent disconnected!');
+    gameActive = false;
+    socket.emit('joinGame'); // go back to waiting
+  });
+
+  socket.on('receiveEmoji', (emoji) => {
+    showEmojiPopup(emoji, myRole === 'X' ? 'O' : 'X');
+  });
+}
+
+function handleGameOver(result) {
   gameActive = false;
   if (result.winner === 'Draw') {
     winnerText.textContent = "It's a Draw!";
@@ -112,51 +172,68 @@ socket.on('gameOver', (result) => {
         scoreO++;
         scoreOEl.textContent = scoreO;
     }
-    drawWinLine(result.pattern);
+
+    if (result.pattern) drawWinLine(result.pattern);
     playSound('win');
+
+    if (isBotMode) {
+      // Bot Expressions on game over
+      if (result.winner === botInstance.role) {
+        showEmojiPopup('😎', botInstance.role); // Bot wins -> Cool
+        setTimeout(() => showEmojiPopup('😭', myRole), 800); // Player cries
+      } else {
+        showEmojiPopup('😭', botInstance.role); // Bot loses -> Cries
+      }
+    }
   }
   setTimeout(() => {
     gameOverModal.classList.add('active');
-  }, 1000); // show modal after 1s
-});
-
-socket.on('opponentDisconnected', () => {
-  alert('Opponent disconnected!');
-  gameActive = false;
-  socket.emit('joinGame'); // go back to waiting
-});
-
-socket.on('receiveEmoji', (emoji) => {
-  // If we receive an emoji, it's from the opponent
-  showEmojiPopup(emoji, myRole === 'X' ? 'O' : 'X');
-});
+  }, 1000);
+}
 
 // Interactions
 cells.forEach(cell => {
   cell.addEventListener('click', () => {
     if (!gameActive || currentTurn !== myRole) return;
-    const index = cell.getAttribute('data-index');
+    const index = parseInt(cell.getAttribute('data-index'));
     if (cell.textContent !== '') return;
     
-    socket.emit('makeMove', index);
+    if (isBotMode) {
+      makeLocalMove(index, myRole);
+    } else {
+      socket.emit('makeMove', index);
+    }
   });
 });
 
 restartBtn.addEventListener('click', () => {
-  socket.emit('joinGame');
   gameOverModal.classList.remove('active');
-  waitingScreen.classList.add('active');
-  gameScreen.classList.remove('active');
+  if (isBotMode) {
+    startBotGame();
+  } else {
+    socket.emit('joinGame');
+    waitingScreen.classList.add('active');
+    gameScreen.classList.remove('active');
+  }
 });
 
 emojiBtns.forEach(btn => {
   btn.addEventListener('click', () => {
     if (!gameActive) return;
     const emoji = btn.textContent;
-    // Send to server
-    socket.emit('sendEmoji', emoji);
     // Show on our own side immediately
     showEmojiPopup(emoji, myRole);
+
+    if (!isBotMode) {
+      socket.emit('sendEmoji', emoji);
+    } else {
+      // Simple bot reaction to player emojis
+      if (emoji === '😂' || emoji === '🤡') {
+        setTimeout(() => showEmojiPopup('😡', botInstance.role), 1000);
+      } else if (emoji === '😭') {
+        setTimeout(() => showEmojiPopup('😎', botInstance.role), 1000);
+      }
+    }
   });
 });
 
@@ -211,3 +288,69 @@ function showEmojiPopup(emoji, role) {
   popup.textContent = emoji;
   popup.classList.add('show');
 }
+
+function makeLocalMove(index, role) {
+  localBoard[index] = role;
+
+  const cell = document.querySelector(`.cell[data-index="${index}"]`);
+  cell.textContent = role;
+  cell.classList.add(role.toLowerCase());
+
+  playSound('move');
+
+  const winResult = evaluateLocalWin(localBoard);
+  if (winResult) {
+    handleGameOver(winResult);
+    return;
+  }
+
+  currentTurn = role === 'X' ? 'O' : 'X';
+  updateTurnIndicator();
+
+  if (currentTurn === botInstance.role && gameActive) {
+    setTimeout(botTurn, 600); // add slight delay for realism
+  }
+}
+
+function botTurn() {
+  if (!gameActive) return;
+
+  // Evaluate if player just blundered before making a move
+  const isPlayerBlunder = evaluateIfOpponentBlundered(localBoard, botInstance.role);
+  if (isPlayerBlunder) {
+    showEmojiPopup('😂', botInstance.role); // Bot laughs at blunder
+  }
+
+  const moveIndex = botInstance.getBestMove(localBoard);
+  makeLocalMove(moveIndex, botInstance.role);
+}
+
+function evaluateIfOpponentBlundered(board, botRole) {
+  // See if bot has an immediate winning move available
+  for (let i = 0; i < 9; i++) {
+    if (board[i] === null) {
+      board[i] = botRole;
+      const result = botInstance.checkWin(board);
+      board[i] = null;
+      if (result === botRole) return true;
+    }
+  }
+  return false;
+}
+
+function evaluateLocalWin(board) {
+  const winPatterns = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6]
+  ];
+  for (const pattern of winPatterns) {
+    const [a, b, c] = pattern;
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+      return { winner: board[a], pattern };
+    }
+  }
+  if (!board.includes(null)) return { winner: 'Draw' };
+  return null;
+}
+

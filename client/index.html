@@ -13,16 +13,21 @@
         <!-- Top Bar -->
         <header class="glass-panel header">
             <h1 class="logo">Neon<span class="highlight">Toe</span></h1>
-            <div class="stats">
-                <div class="pulse-dot"></div>
-                <span id="onlineCount">1 Online</span>
+            <div class="stats" id="gameModeStats">
+                <span id="gameModeText">Select Mode</span>
             </div>
         </header>
 
         <!-- Main Game Area -->
         <main class="main-content">
+            <!-- Menu Screen -->
+            <div id="menuScreen" class="glass-panel screen active">
+                <h2 style="margin-bottom: 20px;">Choose Game Mode</h2>
+                <button id="btnMultiplayer" class="btn-primary" style="margin-bottom: 15px; width: 100%;">Online Multiplayer</button>
+                <button id="btnBot" class="btn-primary" style="width: 100%;">Play vs Bot</button>
+            </div>
             <!-- Waiting Screen -->
-            <div id="waitingScreen" class="glass-panel screen active">
+            <div id="waitingScreen" class="glass-panel screen">
                 <div class="spinner"></div>
                 <h2>Waiting for opponent...</h2>
                 <p>You will be matched automatically.</p>
@@ -83,7 +88,8 @@
 
     <!-- Socket.io -->
     <script src="/socket.io/socket.io.js"></script>
-    <!-- Main Logic -->
+    <!-- Client Logic -->
+    <script src="bot.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
